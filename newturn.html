@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة التدوير بالصوت</title>
+
+<style>
+
+body{
+margin:0;
+font-family:'Cairo',sans-serif;
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:linear-gradient(-45deg,#0f172a,#065f46,#0e7490,#1e293b);
+background-size:400% 400%;
+animation:bg 10s ease infinite;
+overflow:hidden;
+}
+
+@keyframes bg{
+0%{background-position:0% 50%}
+50%{background-position:100% 50%}
+100%{background-position:0% 50%}
+}
+
+.container{
+width:95%;
+height:92vh;
+display:flex;
+gap:20px;
+}
+
+/* ♻️ العناصر */
+.items{
+width:30%;
+background:rgba(255,255,255,0.08);
+backdrop-filter:blur(15px);
+border-radius:25px;
+padding:15px;
+color:white;
+text-align:center;
+border:1px solid rgba(255,255,255,0.2);
+}
+
+.item{
+width:100px;
+height:100px;
+margin:10px auto;
+background:white;
+border-radius:15px;
+cursor:grab;
+display:flex;
+justify-content:center;
+align-items:center;
+overflow:hidden;
+transition:0.3s;
+box-shadow:0 10px 20px rgba(0,0,0,0.3);
+}
+
+.item:hover{
+transform:scale(1.08) rotate(2deg);
+}
+
+.item img{
+width:100%;
+height:100%;
+object-fit:cover;
+}
+
+/* 🎮 اللعبة */
+.game{
+flex:1;
+background:rgba(255,255,255,0.07);
+backdrop-filter:blur(15px);
+border-radius:25px;
+padding:15px;
+border:1px solid rgba(255,255,255,0.2);
+position:relative;
+}
+
+.hud{
+display:flex;
+justify-content:space-between;
+color:#a7f3d0;
+font-weight:bold;
+margin-bottom:10px;
+}
+
+.progress{
+height:10px;
+width:100%;
+background:rgba(255,255,255,0.2);
+border-radius:20px;
+overflow:hidden;
+margin-bottom:10px;
+}
+
+.bar{
+height:100%;
+width:0%;
+background:#34d399;
+transition:0.3s;
+}
+
+/* ♻️ zones */
+.zones{
+display:flex;
+justify-content:space-around;
+margin-top:40px;
+}
+
+.zone{
+width:170px;
+height:210px;
+border-radius:20px;
+border:2px dashed rgba(255,255,255,0.6);
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+gap:10px;
+background:rgba(255,255,255,0.05);
+transition:0.3s;
+}
+
+.zone img{
+width:80px;
+}
+
+.zone span{
+color:white;
+font-weight:bold;
+}
+
+.zone.hover{
+transform:scale(1.1);
+border-color:#34d399;
+box-shadow:0 0 20px #34d399;
+}
+
+/* 🎉 رسالة */
+.msg{
+position:absolute;
+bottom:20px;
+width:100%;
+text-align:center;
+color:#00ffcc;
+font-size:20px;
+opacity:0;
+transition:0.5s;
+}
+
+.msg.show{
+opacity:1;
+}
+
+/* 🏆 win screen */
+.win{
+position:absolute;
+inset:0;
+background:rgba(0,0,0,0.85);
+display:none;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+color:white;
+text-align:center;
+}
+
+.win button{
+padding:10px 20px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+background:#34d399;
+margin-top:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- 🎧 الأصوات -->
+<audio id="successSound" src="success.mp3"></audio>
+<audio id="errorSound" src="error.mp3"></audio>
+
+<div class="container">
+
+<!-- ♻️ items -->
+<div class="items">
+<h2>♻️ المخلفات</h2>
+
+<div class="item" draggable="true" data-type="plastic">
+<img src="https://png.pngtree.com/png-vector/20250129/ourmid/pngtree-plastic-aquafina-water-bottle-for-hydration-png-image_15364093.png">
+</div>
+
+<div class="item" draggable="true" data-type="paper">
+<img src="https://template.canva.com/EAGyRDGMOWg/1/0/1131w-uGBodzIBJHA.jpg">
+</div>
+
+<div class="item" draggable="true" data-type="metal">
+<img src="https://png.pngtree.com/png-vector/20250805/ourmid/pngtree-a-large-pile-of-rough-unrefined-gold-nuggets-with-metallic-sheen-png-image_16841054.webp">
+</div>
+
+</div>
+
+<!-- 🎮 game -->
+<div class="game">
+
+<div class="hud">
+<div>⭐ نقاط: <span id="score">0</span></div>
+<div>🏆 Level: <span id="level">1</span></div>
+</div>
+
+<div class="progress">
+<div class="bar" id="bar"></div>
+</div>
+
+<div class="zones">
+
+<div class="zone" data-accept="plastic">
+<img src="https://png.pngtree.com/png-vector/20250217/ourmid/pngtree-green-waste-recycling-bin-png-image_15472975.png">
+<span>بلاستيك</span>
+</div>
+
+<div class="zone" data-accept="paper">
+<img src="https://png.pngtree.com/png-clipart/20250816/original/pngtree-bright-yellow-recycling-bin-with-a-black-symbol-isolated-on-transparent-png-image_21389013.png">
+<span>ورق</span>
+</div>
+
+<div class="zone" data-accept="metal">
+<img src="https://png.pngtree.com/png-vector/20250217/ourmid/pngtree-blue-waste-recycling-bin-png-image_15472987.png">
+<span>معدن</span>
+</div>
+
+</div>
+
+<div class="msg" id="msg">🎉 ممتاز!</div>
+
+<div class="win" id="win">
+<h1>🏆 مبروك! خلصت اللعبة</h1>
+<button onclick="location.reload()">إعادة اللعب</button>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let score=0;
+let level=1;
+let maxScore=60;
+
+const scoreEl=document.getElementById("score");
+const levelEl=document.getElementById("level");
+const bar=document.getElementById("bar");
+const msg=document.getElementById("msg");
+const win=document.getElementById("win");
+
+const successSound=document.getElementById("successSound");
+const errorSound=document.getElementById("errorSound");
+
+const items=document.querySelectorAll(".item");
+const zones=document.querySelectorAll(".zone");
+
+/* 🎯 drag */
+items.forEach(item=>{
+item.addEventListener("dragstart",e=>{
+e.dataTransfer.setData("type",item.dataset.type);
+});
+});
+
+/* 🎮 drop */
+zones.forEach(zone=>{
+zone.addEventListener("dragover",e=>{
+e.preventDefault();
+zone.classList.add("hover");
+});
+
+zone.addEventListener("dragleave",()=>{
+zone.classList.remove("hover");
+});
+
+zone.addEventListener("drop",e=>{
+e.preventDefault();
+zone.classList.remove("hover");
+
+let type=e.dataTransfer.getData("type");
+
+if(type===zone.dataset.accept){
+
+/* ✅ صوت النجاح */
+successSound.currentTime=0;
+successSound.play();
+
+score+=10;
+scoreEl.innerText=score;
+
+msg.classList.add("show");
+setTimeout(()=>msg.classList.remove("show"),800);
+
+/* progress */
+bar.style.width=(score/maxScore)*100+"%";
+
+/* level up */
+if(score%20===0){
+level++;
+levelEl.innerText=level;
+}
+
+/* win */
+if(score>=maxScore){
+win.style.display="flex";
+}
+
+}else{
+
+/* ❌ صوت الخطأ */
+errorSound.currentTime=0;
+errorSound.play();
+
+zone.style.animation="shake 0.3s";
+setTimeout(()=>zone.style.animation="",300);
+}
+
+});
+});
+
+</script>
+
+</body>
+</html>
